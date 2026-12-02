@@ -60,7 +60,7 @@ form.addEventListener('submit', async (event) => {
     submitButton.disabled = true;
     setStatus('Открываем документ…');
     try {
-        const response = await fetch('document.enc', { credentials: 'omit' });
+        const response = await fetch('document.enc?v=2', { credentials: 'omit', cache: 'no-store' });
         if (!response.ok) throw new Error('Document unavailable');
         const encrypted = new Uint8Array(await response.arrayBuffer());
         if (encrypted.length <= saltLength + nonceLength + 16) throw new Error('Incomplete document');
