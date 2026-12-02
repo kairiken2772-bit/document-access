@@ -8,6 +8,7 @@ const viewer = document.querySelector('#pdf-viewer');
 const downloadLink = document.querySelector('#download-pdf');
 const openLink = document.querySelector('#open-pdf');
 const nonceLength = 12;
+const saltLength = 16;
 let pdfUrl;
 
 function setStatus(message, isError = false) {
@@ -27,11 +28,17 @@ function resetPreview() {
 }
 
 async function decryptDocument(encrypted, code) {
-    const base64 = code.replaceAll('-', '+').replaceAll('_', '/');
-    const keyBytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
-    const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']);
-    const nonce = encrypted.subarray(0, nonceLength);
-    const ciphertext = encrypted.subarray(nonceLength);
+    const salt = encrypted.subarray(0, saltLength);
+    const passwordKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' },
+        passwordKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt'],
+    );
+    const nonce = encrypted.subarray(saltLength, saltLength + nonceLength);
+    const ciphertext = encrypted.subarray(saltLength + nonceLength);
     return crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ciphertext);
 }
 
@@ -41,7 +48,7 @@ form.addEventListener('submit', async (event) => {
     resetPreview();
 
     const code = codeInput.value.trim();
-    if (!/^[A-Za-z0-9_-]{21}[AQgw]$/.test(code)) {
+    if (!/^\d{4}$/.test(code)) {
         setStatus('Код неверный. Скопируйте его целиком и попробуйте снова.', true);
         return;
     }
@@ -56,7 +63,7 @@ form.addEventListener('submit', async (event) => {
         const response = await fetch('document.enc', { credentials: 'omit' });
         if (!response.ok) throw new Error('Document unavailable');
         const encrypted = new Uint8Array(await response.arrayBuffer());
-        if (encrypted.length <= nonceLength + 16) throw new Error('Incomplete document');
+        if (encrypted.length <= saltLength + nonceLength + 16) throw new Error('Incomplete document');
 
         let pdf;
         try {
