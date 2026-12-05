@@ -60,7 +60,7 @@ form.addEventListener('submit', async (event) => {
     submitButton.disabled = true;
     setStatus('Открываем документ…');
     try {
-        const response = await fetch('document.enc?v=3', { credentials: 'omit', cache: 'no-store' });
+        const response = await fetch('document.enc?v=4', { credentials: 'omit', cache: 'no-store' });
         if (!response.ok) throw new Error('Document unavailable');
         const encrypted = new Uint8Array(await response.arrayBuffer());
         if (encrypted.length <= saltLength + nonceLength + 16) throw new Error('Incomplete document');
@@ -88,29 +88,5 @@ form.addEventListener('submit', async (event) => {
         setStatus('Не удалось загрузить документ. Попробуйте ещё раз.');
     } finally {
         submitButton.disabled = false;
-    }
-});
-
-document.querySelector('#close-notice').addEventListener('click', () => {
-    document.querySelector('#access-notice').hidden = true;
-});
-
-for (const toggle of document.querySelectorAll('.navbar-toggle')) {
-    toggle.addEventListener('click', () => {
-        const menu = document.getElementById(toggle.getAttribute('aria-controls'));
-        toggle.setAttribute('aria-expanded', String(menu.classList.toggle('in')));
-    });
-}
-
-const languageButton = document.querySelector('#language-button');
-const languageMenu = languageButton.closest('.dropdown');
-languageButton.addEventListener('click', (event) => {
-    event.preventDefault();
-    languageButton.setAttribute('aria-expanded', String(languageMenu.classList.toggle('open')));
-});
-document.addEventListener('click', (event) => {
-    if (!languageMenu.contains(event.target)) {
-        languageMenu.classList.remove('open');
-        languageButton.setAttribute('aria-expanded', 'false');
     }
 });
